@@ -31,7 +31,9 @@ services:
       DELETE_IMAGES: "true"
       SHOW_CONTENT_DIGEST: "true"
       NGINX_PROXY_PASS_URL: "http://registry:5000"
-      REGISTRY_URL: "http://localhost:5000"
+      NGINX_RESOLVER: "127.0.0.11"
+      PULL_URL: "http://localhost:5000"
+      # REGISTRY_URL omitido: a UI usa a própria origem e o proxy /v2 do nginx (evita CORS)
     depends_on:
       registry:
         condition: service_healthy

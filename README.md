@@ -203,7 +203,12 @@ Painéis: Traefik `http://localhost:8080`, Portainer `http://localhost:9000` (e 
 docker compose -f registry/docker-compose.yaml up -d
 ```
 
-Registro em `http://localhost:5000` e UI em `http://localhost:8080`. As portas ficam publicadas apenas em `127.0.0.1`, as imagens estão fixadas por tag + digest e a UI aguarda o healthcheck do registry. Sem autenticação nem TLS; use apenas em rede local/confiável. A exclusão de imagens está habilitada (`REGISTRY_STORAGE_DELETE_ENABLED=true` e `DELETE_IMAGES=true`).
+- **UI:** `http://localhost:8080`
+- **API do Registry:** `http://localhost:5000` (para `docker push`/`docker pull`)
+
+> Abrir `http://localhost:5000` diretamente no navegador mostra uma tela branca: na raiz a API do Registry responde `200` com corpo vazio. A interface web fica na porta `8080`.
+
+A UI usa o proxy interno `/v2` do nginx para falar com o Registry (evita CORS) e `NGINX_RESOLVER=127.0.0.11` para resolver o container novamente se ele for recriado. As portas ficam publicadas apenas em `127.0.0.1`, as imagens estão fixadas por tag + digest e a UI aguarda o healthcheck do registry. Sem autenticação nem TLS; use apenas em rede local/confiável. A exclusão de imagens está habilitada (`REGISTRY_STORAGE_DELETE_ENABLED=true` e `DELETE_IMAGES=true`).
 
 ### Vault
 
