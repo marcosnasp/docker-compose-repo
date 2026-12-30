@@ -1,9 +1,8 @@
-version: "3.8"
 services:
   mysql:
     image: mysql:9.7
     container_name: mysqldb
-    restart: always
+    restart: unless-stopped
     environment:
       MYSQL_DATABASE: 'example'
       MYSQL_USER: 'user_db'
@@ -11,12 +10,10 @@ services:
       MYSQL_ROOT_PASSWORD: 'root_password'
     ports:
       - "3306:3306"
-    expose:
-      - "3306"
     networks:
       - mysql_net
     volumes:
-      - "${PWD}/data:/var/lib/mysql"
+      - "./data:/var/lib/mysql"
 networks:
   mysql_net:
     driver: bridge

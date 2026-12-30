@@ -1,14 +1,13 @@
-version: "3.8"
 services:
   zookeeper:
     image: zookeeper:3.10.0
     hostname: zookeeper
-    restart: always
+    restart: unless-stopped
     volumes:
       - ./zoo1/data:/data
       - ./zoo1/datalog:/datalog
     ports:
-      - 2181:2181
+      - "2181:2181"
     environment:
       ZOO_MY_ID: 1
       ZOO_SERVERS: server.1=zookeeper:2888:3888 server.2=zookeeper-replica:2888:3888
@@ -16,12 +15,12 @@ services:
   zookeeper-replica:
     image: zookeeper:3.10.0
     hostname: zookeeper-replica
-    restart: always
+    restart: unless-stopped
     volumes:
       - ./zoo2/data:/data
       - ./zoo2/datalog:/datalog
     ports:
-      - 2182:2181
+      - "2182:2181"
     environment:
       ZOO_MY_ID: 2
       ZOO_SERVERS: server.1=zookeeper:2888:3888 server.2=zookeeper-replica:2888:3888

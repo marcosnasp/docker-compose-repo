@@ -1,11 +1,11 @@
-version: "3.8"
 services:
   vault:
     build:
       context: ./vault
       dockerfile: Dockerfile
+    restart: unless-stopped
     ports:
-      - 8200:8200
+      - "8200:8200"
     volumes:
       - ./vault/config:/vault/config
       - ./vault/policies:/vault/policies

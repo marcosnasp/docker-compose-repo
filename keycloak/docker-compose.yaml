@@ -1,20 +1,26 @@
-version: "3.8"
 volumes:
   postgres_data:
     driver: local
 services:
   postgres:
     image: postgres:19
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     volumes:
       - postgres_data:/var/lib/postgresql
     environment:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
       POSTGRES_PASSWORD: password
-    ports: 
-      - 5432:5432
+    ports:
+      - "5432:5432"
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4
+    restart: unless-stopped
     command: start-dev
     environment:
       KC_DB: postgres
@@ -27,6 +33,7 @@ services:
       # Uncomment the line below if you want to specify JDBC parameters. The parameter below is just an example, and it shouldn't be used in production without knowledge. It is highly recommended that you read the PostgreSQL JDBC driver documentation in order to use it.
       #JDBC_PARAMS: "ssl=true"
     ports:
-      - 8080:8080
+      - "8080:8080"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy

@@ -1,5 +1,3 @@
-version: '3.8'  # Versão mais recente e estável do Compose
-
 services:
   oracle:
     image: gvenzl/oracle-xe:21-full  # Oracle XE 21c (compatível com 19c SQL)
@@ -35,15 +33,18 @@ services:
     shm_size: '2gb'  # Aumenta memória compartilhada (crítico para Oracle)
     
     healthcheck:
-      test: ["CMD", "bash", "-c", "echo 'SELECT 1 FROM DUAL;' | sqlplus -s system/\"$ORACLE_PASSWORD\"@//localhost:1521/XEPDB1"]
+      test: ["CMD", "bash", "-c", "echo 'SELECT 1 FROM DUAL;' | sqlplus -s system/\"$$ORACLE_PASSWORD\"@//localhost:1521/XEPDB1"]
       interval: 30s
       timeout: 10s
       retries: 10
       start_period: 2m  # Aguarda inicialização completa
 
     # Limites de recursos (ajuste conforme seu host)
-    mem_limit: 4g
-    cpus: "2.0"
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+          cpus: "2.0"
 
     # Rede personalizada (opcional, mas útil em multi-container)
     networks:
