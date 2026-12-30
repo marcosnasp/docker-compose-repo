@@ -1,5 +1,3 @@
-FROM jenkins/ssh-agent:jdk11
+FROM jenkins/ssh-agent:jdk21
 
-RUN apt update \
-    apt install maven \
-    apt install -y git \
+RUN apt-get update && apt-get install -y git maven

@@ -2,8 +2,7 @@ version: '3.8'  # Versão mais recente e estável do Compose
 
 services:
   oracle:
-    image: gvenzl/oracle-xe:19-full  # Recomendo 21c (mais nova, compatível com 19c SQL)
-    # Alternativa segura: gvenzl/oracle-xe:19-full (se precisar exatamente 19c)
+    image: gvenzl/oracle-xe:21-full  # Oracle XE 21c (compatível com 19c SQL)
     container_name: oracle19c
     restart: unless-stopped  # Reinicia automaticamente em falhas
     ports:

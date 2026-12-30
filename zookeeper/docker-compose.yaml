@@ -1,7 +1,7 @@
 version: "3.8"
 services:
   zookeeper:
-    image: zookeeper
+    image: zookeeper:3.10.0
     hostname: zookeeper
     restart: always
     volumes:
@@ -14,7 +14,7 @@ services:
       ZOO_SERVERS: server.1=zookeeper:2888:3888 server.2=zookeeper-replica:2888:3888
 
   zookeeper-replica:
-    image: zookeeper
+    image: zookeeper:3.10.0
     hostname: zookeeper-replica
     restart: always
     volumes:

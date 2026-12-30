@@ -21,7 +21,7 @@ services:
       - /home/portela/Documentos/docker_volumes/jenkins_configuration:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
   db:
-    image: postgres:12
+    image: postgres:19
     hostname: postgresql
     container_name: postgresql
     environment:
@@ -48,7 +48,7 @@ services:
     ports:
       - 9000:9000
   agent:
-    image: jenkins/ssh-agent:jdk11
+    image: jenkins/ssh-agent:jdk21
     build:
       context: .
       dockerfile: Dockerfile

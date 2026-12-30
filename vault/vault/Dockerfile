@@ -2,7 +2,7 @@
 FROM alpine:latest
 
 # set vault version
-ENV VAULT_VERSION 1.2.2
+ENV VAULT_VERSION 2.2.3
 
 # create a new directory
 RUN mkdir /vault
@@ -31,4 +31,4 @@ EXPOSE 8200
 # run vault
 ENTRYPOINT ["vault"]
 
-# https://releases.hashicorp.com/vault/1.2.2/vault_1.2.2_linux_amd64.zip
+# https://releases.hashicorp.com/vault/2.2.3/vault_2.2.3_linux_amd64.zip
