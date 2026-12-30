@@ -21,7 +21,7 @@ services:
       - "8080:8080"
       - "50000:50000"
     volumes:
-      - "${JENKINS_HOME_PATH:?defina JENKINS_HOME_PATH no .env}:/var/jenkins_home"
+      - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
   db:
     image: postgres:19
@@ -78,6 +78,7 @@ services:
     environment:
       JENKINS_AGENT_SSH_PUBKEY: "${JENKINS_AGENT_SSH_PUBKEY:?defina JENKINS_AGENT_SSH_PUBKEY no .env}"
 volumes:
+  jenkins_home:
   nexus:
   sonarqube_data:
   sonarqube_extensions:

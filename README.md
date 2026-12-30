@@ -60,14 +60,14 @@ docker compose --env-file .env -f postgres/docker-compose.yaml config -q
 | Serviço | Variáveis |
 | --- | --- |
 | Keycloak/PostgreSQL | `KEYCLOAK_DB_NAME`, `KEYCLOAK_DB_USER`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_USER`, `KEYCLOAK_ADMIN_PASSWORD` |
-| CI/CD/Sonar | `SONAR_DB_NAME`, `SONAR_DB_USER`, `SONAR_DB_PASSWORD`, `JENKINS_HOME_PATH`, `JENKINS_AGENT_SSH_PUBKEY` |
+| CI/CD/Sonar | `SONAR_DB_NAME`, `SONAR_DB_USER`, `SONAR_DB_PASSWORD`, `JENKINS_AGENT_SSH_PUBKEY` |
 | PostgreSQL | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` |
 | MySQL | `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD` |
-| MongoDB | `MONGO_ROOT_USER`, `MONGO_ROOT_PASSWORD`, `MONGO_DATA_PATH` |
+| MongoDB | `MONGO_ROOT_USER`, `MONGO_ROOT_PASSWORD` |
 | Oracle 18c | `ORACLE_18C_PASSWORD` |
-| Oracle 19c/21c | `ORACLE_19C_PASSWORD`, `ORACLE_19C_APP_USER`, `ORACLE_19C_APP_USER_PASSWORD`, `ORACLE_DATA_PATH` |
+| Oracle 19c/21c | `ORACLE_19C_PASSWORD`, `ORACLE_19C_APP_USER`, `ORACLE_19C_APP_USER_PASSWORD` |
 
-`JENKINS_HOME_PATH`, `MONGO_DATA_PATH` e `ORACLE_DATA_PATH` devem ser caminhos absolutos no host. `JENKINS_AGENT_SSH_PUBKEY` deve receber o conteúdo de uma chave pública SSH (ex.: `ssh-ed25519 AAAA...`).
+`JENKINS_AGENT_SSH_PUBKEY` deve receber o conteúdo de uma chave pública SSH (ex.: `ssh-ed25519 AAAA...`).
 
 ### Docker secrets — como usar
 
@@ -134,6 +134,16 @@ Observações:
   ```
   ou `external: true` para Docker Swarm. O `.env` local continua sendo texto claro no host; restrinja permissões e não o versione.
 
+### Volumes
+
+Os serviços seguem estas práticas:
+
+- Dados persistentes usam **volumes nomeados** declarados no topo de cada compose (`postgres_data`, `pg_data`, `mysql_data`, `mongo_data`, `oracle_data`, `oracle_backups`, `jenkins_home`, `nexus`, `sonarqube_*`, `postgresql`, `registry_data`, `vault_data`, `vault_logs`, `portainer_data`, `zoo1_data`, `zoo1_datalog`, `zoo2_data`, `zoo2_datalog`). O Docker gerencia os arquivos, permissões e caminho no host.
+- Bind mounts são usados apenas para configuração/arquivos do host e, quando somente leitura, com `:ro` (`traefik.yaml`, config/policies do Vault, `init-scripts` do Oracle, `/etc/localtime`).
+- O socket `/var/run/docker.sock` é montado apenas onde necessário (Jenkins, Traefik, Portainer; `:ro` no Traefik/Portainer).
+- Diretórios usados como origem de bind mount existem no repositório (`.gitkeep` em `vault/vault/policies/` e `oracle-db/oracle-19c/init-scripts/`) para evitar que o Docker crie pastas root-owned inesperadas.
+- Para listar/backup: use `docker volume ls` e um container temporário montando o volume em `/data`, por exemplo.
+
 ## Serviços
 
 ### Keycloak + PostgreSQL
@@ -165,7 +175,7 @@ docker compose --env-file .env -f oracle-db/oracle-18c/docker-compose.yaml up -d
 docker compose --env-file .env -f oracle-db/oracle-19c/docker-compose.yaml up -d
 ```
 
-Portas padrão: PostgreSQL/Keycloak `5432`, MySQL `3306`, MongoDB `27017`, Oracle `1521` (EM Express `5500`). MySQL persiste em `./data`; os demais usam volumes (ou bind definido no `.env`). No Oracle 19c, `./init-scripts` e `./backups` são montados automaticamente pelo Docker se não existirem.
+Portas padrão: PostgreSQL/Keycloak `5432`, MySQL `3306`, MongoDB `27017`, Oracle `1521` (EM Express `5500`). A persistência usa volumes nomeados: `pg_data`, `mysql_data`, `mongo_data`, `oracle_data` (18c/19c) e `oracle_backups`. No Oracle 19c, `./init-scripts` é montado como somente leitura e `oracle_backups` como volume nomeado em `/backups`.
 
 ### Traefik + Portainer
 
@@ -193,7 +203,7 @@ Painéis: Traefik `http://localhost:8080`, Portainer `http://localhost:9000` (e 
 docker compose -f registry/docker-compose.yaml up -d
 ```
 
-Registro em `http://localhost:5000` e UI em `http://localhost:8080`. Sem autenticação nem TLS; use apenas em rede local/confiável.
+Registro em `http://localhost:5000` e UI em `http://localhost:8080`. As portas ficam publicadas apenas em `127.0.0.1`, as imagens estão fixadas por tag + digest e a UI aguarda o healthcheck do registry. Sem autenticação nem TLS; use apenas em rede local/confiável. A exclusão de imagens está habilitada (`REGISTRY_STORAGE_DELETE_ENABLED=true` e `DELETE_IMAGES=true`).
 
 ### Vault
 
@@ -218,7 +228,7 @@ A UI/API fica em `http://localhost:8200`. `config/` e `policies/` são montados 
 docker compose -f zookeeper/docker-compose.yaml up -d
 ```
 
-Dois nós (`2181` e `2182`) com dados em `./zoo1` e `./zoo2`.
+Dois nós (`2181` e `2182`) com dados em volumes nomeados: `zoo1_data`/`zoo1_datalog` e `zoo2_data`/`zoo2_datalog`.
 
 ## Builds e endurecimento
 
@@ -252,7 +262,7 @@ docker build -t local/vault vault/vault
 
 - **Jenkins** continua com `user: root` e acesso RW a `/var/run/docker.sock`, o que equivale a root no host. Para produção, use socket proxy restritivo ou DinD rootless.
 - **Segredos**: senhas foram removidas do ambiente dos containers e são injetadas via Docker secrets (`/run/secrets`), sem aparecer em `docker inspect`/`docker compose config`. O `.env` local ainda guarda os valores em texto claro; para produção use `chmod 600` ou Docker Swarm secrets/secret manager externo com provider `file:`/`external:`.
-- **Portas publicadas em `0.0.0.0`** (bancos, Keycloak, Jenkins, Sonar, Registry, Vault etc.). Restrinja binds a `127.0.0.1` ou use firewall/rede interna.
+- **Portas publicadas em `0.0.0.0`** (bancos, Keycloak, Jenkins, Sonar, Vault etc.). Restrinja binds a `127.0.0.1` ou use firewall/rede interna. O Registry já usa `127.0.0.1`.
 - **TLS desabilitado** em Vault, Keycloak dev, Traefik/Portainer e Registry.
 - **Sem autenticação** no Registry local e UI.
 - `vault/consul/Dockerfile` e `vault/consul/config/consul-config.json` estão vazios e não são usados por nenhum compose.

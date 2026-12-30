@@ -21,7 +21,9 @@ services:
     networks:
       - mysql_net
     volumes:
-      - "./data:/var/lib/mysql"
+      - mysql_data:/var/lib/mysql
 networks:
   mysql_net:
     driver: bridge
+volumes:
+  mysql_data:

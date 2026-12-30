@@ -1,21 +1,30 @@
 services:
   registry:
-    image: registry:2
+    image: registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
     container_name: local-registry
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     environment:
       REGISTRY_STORAGE_DELETE_ENABLED: "true"
     volumes:
       - registry_data:/var/lib/registry
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5000/v2/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   registry-ui:
-    image: joxit/docker-registry-ui:main
+    image: joxit/docker-registry-ui:2.6.0@sha256:bb5956a6b378706f1c3a92c947d0a0c606e280460cd9e37c0198caf46399c839
     container_name: local-registry-ui
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     environment:
       SINGLE_REGISTRY: "true"
       REGISTRY_TITLE: "Local Registry"
@@ -24,7 +33,8 @@ services:
       NGINX_PROXY_PASS_URL: "http://registry:5000"
       REGISTRY_URL: "http://localhost:5000"
     depends_on:
-      - registry
+      registry:
+        condition: service_healthy
 
 volumes:
   registry_data:

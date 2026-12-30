@@ -33,10 +33,10 @@ services:
       - oracle_data:/opt/oracle/oradata
       
       # Opcional: scripts de inicialização (SQL, DDL, DML)
-      - ./init-scripts:/container-init.d
+      - ./init-scripts:/container-init.d:ro
       
       # Opcional: backups ou dumps
-      - ./backups:/backups
+      - oracle_backups:/backups
       
     shm_size: '2gb'  # Aumenta memória compartilhada (crítico para Oracle)
     
@@ -61,11 +61,7 @@ services:
 # Volumes nomeados (persistência fora do container)
 volumes:
   oracle_data:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: "${ORACLE_DATA_PATH:?defina ORACLE_DATA_PATH no .env}"  # Diretório local de dados no host
+  oracle_backups:
 
 # Rede isolada (opcional)
 networks:
