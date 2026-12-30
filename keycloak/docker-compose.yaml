@@ -1,3 +1,8 @@
+secrets:
+  keycloak_db_password:
+    environment: KEYCLOAK_DB_PASSWORD
+  keycloak_admin_password:
+    environment: KEYCLOAK_ADMIN_PASSWORD
 volumes:
   postgres_data:
     driver: local
@@ -6,30 +11,40 @@ services:
     image: postgres:19
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      test: ["CMD-SHELL", "pg_isready -U ${KEYCLOAK_DB_USER:?defina KEYCLOAK_DB_USER no .env} -d ${KEYCLOAK_DB_NAME:?defina KEYCLOAK_DB_NAME no .env}"]
       interval: 10s
       timeout: 5s
       retries: 5
     volumes:
       - postgres_data:/var/lib/postgresql
     environment:
-      POSTGRES_DB: keycloak
-      POSTGRES_USER: keycloak
-      POSTGRES_PASSWORD: password
+      POSTGRES_DB: "${KEYCLOAK_DB_NAME:?defina KEYCLOAK_DB_NAME no .env}"
+      POSTGRES_USER: "${KEYCLOAK_DB_USER:?defina KEYCLOAK_DB_USER no .env}"
+      POSTGRES_PASSWORD_FILE: /run/secrets/keycloak_db_password
+    secrets:
+      - keycloak_db_password
     ports:
       - "5432:5432"
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4
     restart: unless-stopped
-    command: start-dev
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        test -s /run/secrets/keycloak_db_password || { echo "secret keycloak_db_password ausente ou vazio" >&2; exit 1; }
+        test -s /run/secrets/keycloak_admin_password || { echo "secret keycloak_admin_password ausente ou vazio" >&2; exit 1; }
+        export KC_DB_PASSWORD="$$(cat /run/secrets/keycloak_db_password)"
+        export KC_BOOTSTRAP_ADMIN_PASSWORD="$$(cat /run/secrets/keycloak_admin_password)"
+        exec /opt/keycloak/bin/kc.sh start-dev
+    secrets:
+      - keycloak_db_password
+      - keycloak_admin_password
     environment:
       KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
-      KC_DB_USERNAME: keycloak
-      KC_DB_PASSWORD: password
+      KC_DB_URL: "jdbc:postgresql://postgres:5432/${KEYCLOAK_DB_NAME:?defina KEYCLOAK_DB_NAME no .env}"
+      KC_DB_USERNAME: "${KEYCLOAK_DB_USER:?defina KEYCLOAK_DB_USER no .env}"
       KC_DB_SCHEMA: public
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: Pa55w0rd
+      KC_BOOTSTRAP_ADMIN_USERNAME: "${KEYCLOAK_ADMIN_USER:?defina KEYCLOAK_ADMIN_USER no .env}"
       # Uncomment the line below if you want to specify JDBC parameters. The parameter below is just an example, and it shouldn't be used in production without knowledge. It is highly recommended that you read the PostgreSQL JDBC driver documentation in order to use it.
       #JDBC_PARAMS: "ssl=true"
     ports:

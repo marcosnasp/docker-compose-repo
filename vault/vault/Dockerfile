@@ -1,34 +1,35 @@
-# base image
-FROM alpine:latest
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS builder
 
-# set vault version
-ENV VAULT_VERSION 2.2.3
+ARG VAULT_VERSION=2.2.3
+ARG VAULT_SHA256=20510e55f84c231b78d216539fa0fc8e0116ce1e67ddd6b0f6d57eb730fc3216
 
-# create a new directory
-RUN mkdir /vault
+RUN apk add --no-cache binutils ca-certificates libcap unzip wget
 
-# download dependencies
-RUN apk --no-cache add \
-      bash \
-      ca-certificates \
-      wget
+WORKDIR /tmp
 
-# download and set up vault
-RUN wget --quiet --output-document=/tmp/vault.zip https://releases.hashicorp.com/vault/${VAULT_VERSION}/vault_${VAULT_VERSION}_linux_amd64.zip && \
-      unzip /tmp/vault.zip -d /vault && \
-      rm -f /tmp/vault.zip && \
-      chmod +x /vault
+RUN wget -q -O vault.zip \
+      "https://releases.hashicorp.com/vault/${VAULT_VERSION}/vault_${VAULT_VERSION}_linux_amd64.zip" \
+    && echo "${VAULT_SHA256}  vault.zip" | sha256sum -c - \
+    && unzip -q vault.zip vault \
+    && install -m 0755 vault /usr/local/bin/vault \
+    && strip /usr/local/bin/vault \
+    && setcap cap_ipc_lock=+ep /usr/local/bin/vault \
+    && rm -f vault vault.zip
 
-# update PATH
-ENV PATH="PATH=$PATH:$PWD/vault"
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
-# add the config file
-COPY ./config/vault-config.json /vault/config/vault-config.json
+COPY --from=builder /usr/local/bin/vault /usr/local/bin/vault
 
-# expose port 8200
+RUN apk add --no-cache ca-certificates \
+    && addgroup -S vault \
+    && adduser -S -D -H -G vault -u 10001 vault \
+    && mkdir -p /vault/config /vault/data /vault/logs /vault/policies \
+    && chown -R vault:vault /vault
+
+COPY --chown=vault:vault ./config/vault-config.json /vault/config/vault-config.json
+
+USER vault
+
 EXPOSE 8200
 
-# run vault
-ENTRYPOINT ["vault"]
-
-# https://releases.hashicorp.com/vault/2.2.3/vault_2.2.3_linux_amd64.zip
+ENTRYPOINT ["/usr/local/bin/vault"]

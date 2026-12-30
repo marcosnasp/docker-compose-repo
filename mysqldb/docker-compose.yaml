@@ -1,13 +1,21 @@
+secrets:
+  mysql_password:
+    environment: MYSQL_PASSWORD
+  mysql_root_password:
+    environment: MYSQL_ROOT_PASSWORD
 services:
   mysql:
     image: mysql:9.7
     container_name: mysqldb
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: 'example'
-      MYSQL_USER: 'user_db'
-      MYSQL_PASSWORD: 'user_password'
-      MYSQL_ROOT_PASSWORD: 'root_password'
+      MYSQL_DATABASE: "${MYSQL_DATABASE:?defina MYSQL_DATABASE no .env}"
+      MYSQL_USER: "${MYSQL_USER:?defina MYSQL_USER no .env}"
+      MYSQL_PASSWORD_FILE: /run/secrets/mysql_password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+    secrets:
+      - mysql_password
+      - mysql_root_password
     ports:
       - "3306:3306"
     networks:

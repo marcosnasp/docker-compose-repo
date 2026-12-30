@@ -1,3 +1,6 @@
+secrets:
+  oracle_18c_password:
+    environment: ORACLE_18C_PASSWORD
 services:
   oracle:
     image: gvenzl/oracle-xe:18.4.0-slim
@@ -7,7 +10,9 @@ services:
       - "1521:1521"   # Porta padrão para Oracle SQL*Net
       - "5500:5500"   # Porta padrão para Oracle Enterprise Manager
     environment:
-      ORACLE_PWD: "YourPassword123"  # Senha para o usuário SYS e SYSTEM
+      ORACLE_PASSWORD_FILE: /run/secrets/oracle_18c_password  # Senha para o usuário SYS e SYSTEM
+    secrets:
+      - oracle_18c_password
     volumes:
       - oracle_data:/opt/oracle/oradata   # Persistência dos dados
 

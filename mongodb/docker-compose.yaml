@@ -1,3 +1,6 @@
+secrets:
+  mongo_root_password:
+    environment: MONGO_ROOT_PASSWORD
 services:
   mongo:
     image: mongo:latest
@@ -6,11 +9,9 @@ services:
     ports:
       - "27017:27017"
     environment:
-      - MONGO_DATA_DIR=/data/db
-      - MONGO_LOG_DIR=/dev/null
-      - MONGODB_USER="mongo-user"
-      - MONGODB_PASS="mongo-pass"
-      - PUID=1000
-      - PGID=1000
+      MONGO_INITDB_ROOT_USERNAME: "${MONGO_ROOT_USER:?defina MONGO_ROOT_USER no .env}"
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
+    secrets:
+      - mongo_root_password
     volumes:
-      - /home/portela/Documentos/docker-volumes/mongodb/data:/data/db
+      - "${MONGO_DATA_PATH:?defina MONGO_DATA_PATH no .env}:/data/db"

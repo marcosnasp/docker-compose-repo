@@ -1,3 +1,8 @@
+secrets:
+  oracle_19c_password:
+    environment: ORACLE_19C_PASSWORD
+  oracle_19c_app_user_password:
+    environment: ORACLE_19C_APP_USER_PASSWORD
 services:
   oracle:
     image: gvenzl/oracle-xe:21-full  # Oracle XE 21c (compatível com 19c SQL)
@@ -8,7 +13,7 @@ services:
       - "5500:5500"   # Oracle Enterprise Manager Express (EM)
     environment:
       # Senha forte (mínimo 8 caracteres, com letra, número e símbolo)
-      ORACLE_PASSWORD: "Oracle#2025!Secure"
+      ORACLE_PASSWORD_FILE: /run/secrets/oracle_19c_password
       
       # Opcional: definir PDB name personalizado
       ORACLE_PDB: XEPDB1
@@ -17,9 +22,12 @@ services:
       ORACLE_MEM: 2GB
       
       # Desabilita modo de inicialização lenta (útil em dev)
-      APP_USER: devuser
-      APP_USER_PASSWORD: "Dev#123!"
+      APP_USER: "${ORACLE_19C_APP_USER:?defina ORACLE_19C_APP_USER no .env}"
+      APP_USER_PASSWORD_FILE: /run/secrets/oracle_19c_app_user_password
       
+    secrets:
+      - oracle_19c_password
+      - oracle_19c_app_user_password
     volumes:
       # Persistência dos dados do banco
       - oracle_data:/opt/oracle/oradata
@@ -33,7 +41,7 @@ services:
     shm_size: '2gb'  # Aumenta memória compartilhada (crítico para Oracle)
     
     healthcheck:
-      test: ["CMD", "bash", "-c", "echo 'SELECT 1 FROM DUAL;' | sqlplus -s system/\"$$ORACLE_PASSWORD\"@//localhost:1521/XEPDB1"]
+      test: ["CMD", "bash", "-c", "echo 'SELECT 1 FROM DUAL;' | sqlplus -s system/\"$$(cat /run/secrets/oracle_19c_password)\"@//localhost:1521/XEPDB1"]
       interval: 30s
       timeout: 10s
       retries: 10
@@ -57,7 +65,7 @@ volumes:
     driver_opts:
       type: none
       o: bind
-      device: ${PWD}/oracle_data  # Usa diretório local (melhor controle)
+      device: "${ORACLE_DATA_PATH:?defina ORACLE_DATA_PATH no .env}"  # Diretório local de dados no host
 
 # Rede isolada (opcional)
 networks:

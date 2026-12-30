@@ -1,3 +1,6 @@
+secrets:
+  postgres_password:
+    environment: POSTGRES_PASSWORD
 services:
   postgres:
     image: postgres:19-alpine
@@ -5,15 +8,17 @@ services:
     ports:
       - "5432:5432"
     environment:
-      - POSTGRES_DB=ws_servico
-      - POSTGRES_PASSWORD=ws-servico
-      - POSTGRES_USER=ws-servico
-      - PGDATA=/var/lib/postgresql/data/pgdata
-      - TZ=GMT-3
+      POSTGRES_DB: "${POSTGRES_DB:?defina POSTGRES_DB no .env}"
+      POSTGRES_USER: "${POSTGRES_USER:?defina POSTGRES_USER no .env}"
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      PGDATA: /var/lib/postgresql/data/pgdata
+      TZ: GMT-3
+    secrets:
+      - postgres_password
     volumes:
       - "pg_data:/var/lib/postgresql/data"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ws-servico -d ws_servico"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:?defina POSTGRES_USER no .env} -d ${POSTGRES_DB:?defina POSTGRES_DB no .env}"]
       interval: 10s
       timeout: 5s
       retries: 5

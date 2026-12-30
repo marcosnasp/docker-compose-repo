@@ -7,12 +7,15 @@ services:
     ports:
       - "8200:8200"
     volumes:
-      - ./vault/config:/vault/config
-      - ./vault/policies:/vault/policies
-      - ./vault/data:/vault/data
-      - ./vault/logs:/vault/logs
+      - ./vault/config:/vault/config:ro
+      - ./vault/policies:/vault/policies:ro
+      - vault_data:/vault/data
+      - vault_logs:/vault/logs
     environment:
       - VAULT_ADDR=http://127.0.0.1:8200
     command: server -config=/vault/config/vault-config.json
     cap_add:
       - IPC_LOCK
+volumes:
+  vault_data:
+  vault_logs:
